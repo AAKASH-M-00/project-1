@@ -1,0 +1,335 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>All-in-One Productivity</title>
+  <style>
+    :root{--bg:#0f1724;--card:#0b1220;--accent:#06b6d4;--muted:#9ca3af;--glass:rgba(255,255,255,0.03)}
+    html,body{height:100%;margin:0;font-family:Inter,Segoe UI,Roboto,Arial;color:#e6eef6;background:linear-gradient(180deg,#071024 0%, #0b1220 100%)}
+    .wrap{max-width:1100px;margin:18px auto;padding:18px}
+    header{display:flex;align-items:center;gap:12px}
+    header h1{margin:0;font-size:20px}
+    .layout{display:grid;grid-template-columns:320px 1fr;gap:16px;margin-top:14px}
+    .card{background:var(--card);padding:12px;border-radius:10px;box-shadow:0 6px 18px rgba(2,6,23,0.6)}
+    .sidebar .card{margin-bottom:12px}
+    label{display:block;font-size:13px;color:var(--muted);margin-bottom:6px}
+    input[type=text],input[type=time],textarea,select{width:100%;padding:8px;border-radius:8px;border:1px solid rgba(255,255,255,0.03);background:var(--glass);color:inherit}
+    button{background:var(--accent);border:none;color:#042027;padding:8px 10px;border-radius:8px;cursor:pointer}
+    .tasks{margin-top:8px;max-height:380px;overflow:auto}
+    .task{display:flex;align-items:center;justify-content:space-between;padding:8px;border-radius:8px;margin-bottom:8px;background:linear-gradient(180deg,rgba(255,255,255,0.01),transparent)}
+    .task .meta{font-size:13px;color:var(--muted)}
+    .tabs{display:flex;gap:8px;margin-bottom:8px}
+    .tabs button{background:transparent;border:1px solid rgba(255,255,255,0.03);color:var(--muted);padding:6px 10px;border-radius:8px}
+    .tabs button.active{background:var(--accent);color:#042027}
+    .content{min-height:600px}
+    .top-actions{display:flex;gap:8px;flex-wrap:wrap}
+    .gallery{display:flex;gap:8px;flex-wrap:wrap}
+    .gallery img{height:100px;border-radius:8px;object-fit:cover}
+    .canvas-wrap{position:relative;border-radius:8px;overflow:hidden}
+    canvas{display:block;width:100%;height:auto;background:#fff}
+    .pdf-controls{display:flex;gap:8px;align-items:center}
+    small{color:var(--muted)}
+    footer{margin-top:12px;color:var(--muted);font-size:13px}
+    .notify-dot{width:10px;height:10px;border-radius:50%;background:#ef4444;display:inline-block;margin-left:8px}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <h1>All-in-One Productivity</h1>
+      <small>To-Do, Notepad, Images, Sketch & PDF Annotator (single file)</small>
+    </header>
+
+    <div class="layout">
+      <div class="sidebar">
+        <div class="card">
+          <h3 style="margin:0 0 6px 0">To-Do List</h3>
+          <label>Task title</label>
+          <input id="taskTitle" type="text" placeholder="What to do...">
+          <label>Time</label>
+          <input id="taskTime" type="time">
+          <div style="margin-top:8px;display:flex;gap:8px">
+            <button id="addTask">Add Task</button>
+            <button id="clearDone">Clear Done</button>
+          </div>
+          <div class="tasks" id="tasks"></div>
+        </div>
+
+        <div class="card">
+          <h3 style="margin:0 0 6px 0">Notepad</h3>
+          <textarea id="notepad" rows="10" placeholder="Write notes here..."></textarea>
+          <div style="display:flex;gap:8px;margin-top:8px">
+            <button id="saveNote">Save</button>
+            <button id="downloadNote">Download</button>
+            <button id="clearNote">Clear</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3 style="margin:0 0 6px 0">Images</h3>
+          <input id="imgInput" type="file" accept="image/*">
+          <div class="gallery" id="gallery"></div>
+        </div>
+      </div>
+
+      <div class="content">
+        <div class="card">
+          <div class="tabs">
+            <button class="tabBtn active" data-tab="sketch">Sketch</button>
+            <button class="tabBtn" data-tab="pdf">PDF Annotator</button>
+            <button class="tabBtn" data-tab="settings">Settings</button>
+          </div>
+
+          <div id="sketch" class="tab" style="display:block">
+            <div style="display:flex;gap:8px;align-items:center;margin-bottom:8px">
+              <label>Color</label>
+              <input id="sketchColor" type="color" value="#000000">
+              <label>Brush</label>
+              <input id="sketchSize" type="range" min="1" max="40" value="4">
+              <button id="sketchClear">Clear</button>
+              <button id="sketchSave">Save Image</button>
+            </div>
+            <div class="canvas-wrap card">
+              <canvas id="sketchCanvas" width="1000" height="600"></canvas>
+            </div>
+          </div>
+
+          <div id="pdf" class="tab" style="display:none">
+            <div class="pdf-controls" style="margin-bottom:8px">
+              <input id="pdfInput" type="file" accept="application/pdf">
+              <button id="prevPage">Prev</button>
+              <button id="nextPage">Next</button>
+              <span id="pageInfo"></span>
+              <button id="toggleAnnotate">Toggle Draw</button>
+              <button id="savePdf">Save Annotated PDF</button>
+            </div>
+            <div class="card canvas-wrap" id="pdfContainer"></div>
+          </div>
+
+          <div id="settings" class="tab" style="display:none">
+            <h3 style="margin-top:0">Settings</h3>
+            <label>Enable desktop notifications</label>
+            <div style="display:flex;gap:8px;align-items:center;margin-top:6px">
+              <button id="askNotify">Request Permission</button>
+              <small id="notifyStatus"></small>
+            </div>
+            <p style="margin-top:12px"><strong>Notes:</strong> Data is stored in your browser's localStorage. Large files (images/PDFs) may increase storage usage.</p>
+          </div>
+        </div>
+
+        <footer>Made with care — offline-first. Exported files are downloaded locally.</footer>
+      </div>
+    </div>
+  </div>
+
+  <audio id="ding" src="data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQQAAAAA"></audio>
+
+  <!-- Libraries loaded from CDN -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+  <script>
+    // Basic helpers and persistence
+    const ls = (k,v)=>{if(v===undefined) return JSON.parse(localStorage.getItem(k)||'null'); localStorage.setItem(k,JSON.stringify(v))}
+
+    // ---------- TODO LIST ----------
+    let tasks = ls('todos')||[];
+    const tasksEl = document.getElementById('tasks');
+    const taskTitle = document.getElementById('taskTitle');
+    const taskTime = document.getElementById('taskTime');
+
+    function renderTasks(){
+      tasksEl.innerHTML='';
+      tasks.sort((a,b)=> (a.time||'') - (b.time||''));
+      tasks.forEach(t=>{
+        const div = document.createElement('div'); div.className='task';
+        const left = document.createElement('div');
+        left.innerHTML = `<div><strong>${escapeHtml(t.title)}</strong></div><div class="meta">${t.time?formatTime(t.time):''} ${t.notified?'<span class="notify-dot" title="reminded"></span>':''}</div>`;
+        const right = document.createElement('div');
+        const done = document.createElement('button'); done.textContent = t.done? 'Undone' : 'Done'; done.onclick = ()=>{t.done=!t.done; persist(); renderTasks();}
+        const del = document.createElement('button'); del.textContent='✕'; del.onclick = ()=>{tasks = tasks.filter(x=>x.id!==t.id); persist(); renderTasks();}
+        right.appendChild(done); right.appendChild(del);
+        div.appendChild(left); div.appendChild(right);
+        tasksEl.appendChild(div);
+      })
+    }
+
+    document.getElementById('addTask').onclick = ()=>{
+      const title = taskTitle.value.trim(); const time = taskTime.value;
+      if(!title) return alert('Enter a task title');
+      const id = Date.now()+Math.random();
+      tasks.push({id,title,time,done:false,notified:false});
+      persist(); renderTasks(); taskTitle.value=''; taskTime.value='';
+    }
+    document.getElementById('clearDone').onclick = ()=>{ tasks = tasks.filter(t=>!t.done); persist(); renderTasks(); }
+
+    function persist(){ ls('todos',tasks); }
+    function formatTime(t){ if(!t) return ''; return t }
+    function escapeHtml(s){ return s.replace(/[&<>]/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;"})[c]) }
+
+    // Reminders check
+    function checkReminders(){
+      const now = new Date();
+      tasks.forEach(t=>{
+        if(!t.time || t.notified || t.done) return;
+        // parse time as today at HH:MM
+        const [hh,mm] = (t.time||'').split(':').map(Number);
+        if(isNaN(hh)) return;
+        const when = new Date(); when.setHours(hh,mm,0,0);
+        if(now >= when){
+          t.notified = true; persist(); renderTasks(); notify('Task due: '+t.title);
+        }
+      })
+    }
+    setInterval(checkReminders, 15000); checkReminders();
+
+    function notify(text){
+      try{ document.getElementById('ding').play().catch(()=>{}); }catch(e){}
+      if(Notification && Notification.permission==='granted'){
+        new Notification('Reminder', {body:text});
+      } else {
+        alert(text);
+      }
+    }
+
+    document.getElementById('askNotify').onclick = async ()=>{
+      if(!('Notification' in window)) return alert('Notifications not supported');
+      const p = await Notification.requestPermission(); document.getElementById('notifyStatus').textContent = p;
+    }
+    document.getElementById('notifyStatus').textContent = Notification && Notification.permission || '';
+
+    // ---------- Notepad ----------
+    const noteEl = document.getElementById('notepad');
+    noteEl.value = localStorage.getItem('note')||'';
+    document.getElementById('saveNote').onclick = ()=>{ localStorage.setItem('note', noteEl.value); alert('Saved to localStorage'); }
+    document.getElementById('clearNote').onclick = ()=>{ if(confirm('Clear note?')){ noteEl.value=''; localStorage.removeItem('note'); }}
+    document.getElementById('downloadNote').onclick = ()=>{
+      const blob = new Blob([noteEl.value],{type:'text/plain'}); const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href=url; a.download='note.txt'; a.click(); URL.revokeObjectURL(url);
+    }
+
+    // autosave
+    setInterval(()=> localStorage.setItem('note', noteEl.value), 2000);
+
+    // ---------- Image gallery ----------
+    const imgInput = document.getElementById('imgInput');
+    const gallery = document.getElementById('gallery');
+    let images = ls('imgs')||[];
+    function renderGallery(){ gallery.innerHTML=''; images.forEach((d,i)=>{
+      const img = document.createElement('img'); img.src=d; img.title='Click to download'; img.onclick = ()=>{ const a=document.createElement('a'); a.href=d; a.download=`image-${i}.png`; a.click(); }
+      const wrap = document.createElement('div'); wrap.style.position='relative'; wrap.appendChild(img);
+      gallery.appendChild(wrap);
+    }) }
+    imgInput.onchange = e=>{
+      const f = e.target.files[0]; if(!f) return; const reader = new FileReader(); reader.onload = ()=>{ images.unshift(reader.result); ls('imgs',images); renderGallery(); }; reader.readAsDataURL(f);
+    }
+    renderGallery();
+
+    // ---------- Sketch / drawing ----------
+    const skCanvas = document.getElementById('sketchCanvas'); const skCtx = skCanvas.getContext('2d');
+    // scale canvas to device pixel ratio
+    function resizeSketch(){ const ratio = window.devicePixelRatio||1; const w = skCanvas.width; const h = skCanvas.height; skCanvas.width = w * ratio; skCanvas.height = h * ratio; skCanvas.style.width = '100%'; skCanvas.style.height = (h)+'px'; skCtx.scale(ratio,ratio); skCtx.lineCap='round'; }
+    // set initial size
+    skCanvas.width = 1000; skCanvas.height = 600; resizeSketch();
+
+    let drawing=false; let last=null;
+    function startDraw(e){ drawing=true; last = pointerPos(e); }
+    function endDraw(){ drawing=false; last=null; persistSketch(); }
+    function pointerPos(e){ const r=skCanvas.getBoundingClientRect(); const x=(e.clientX - r.left); const y=(e.clientY - r.top); return {x,y}; }
+    function drawLine(a,b){ skCtx.strokeStyle = document.getElementById('sketchColor').value; skCtx.lineWidth = document.getElementById('sketchSize').value; skCtx.beginPath(); skCtx.moveTo(a.x,a.y); skCtx.lineTo(b.x,b.y); skCtx.stroke(); }
+    skCanvas.addEventListener('pointerdown', startDraw); window.addEventListener('pointerup', endDraw);
+    skCanvas.addEventListener('pointermove', e=>{ if(!drawing) return; const p = pointerPos(e); drawLine(last,p); last = p; });
+
+    document.getElementById('sketchClear').onclick = ()=>{ if(confirm('Clear drawing?')){ skCtx.clearRect(0,0,skCanvas.width,skCanvas.height); persistSketch(); }}
+    document.getElementById('sketchSave').onclick = ()=>{ const url = skCanvas.toDataURL('image/png'); const a=document.createElement('a'); a.href=url; a.download='sketch.png'; a.click(); }
+
+    function persistSketch(){ try{ const data = skCanvas.toDataURL('image/png'); localStorage.setItem('sketch', data); }catch(e){}
+    }
+    // load persisted sketch
+    const savedSketch = localStorage.getItem('sketch'); if(savedSketch){ const img = new Image(); img.onload = ()=>{ skCtx.drawImage(img,0,0,skCanvas.width/ (window.devicePixelRatio||1), skCanvas.height/(window.devicePixelRatio||1)); }; img.src = savedSketch; }
+
+    // ---------- PDF viewer & annotator ----------
+    const pdfInput = document.getElementById('pdfInput'); const pdfContainer = document.getElementById('pdfContainer');
+    let pdfDoc = null; let currentPage = 1; let totalPages = 0; let pageCanvases = []; let overlayCanvases = []; let annotating=false;
+    const pdfjsLib = window['pdfjs-dist/build/pdf']; if(pdfjsLib){ pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.worker.min.js'; }
+
+    pdfInput.onchange = async (e)=>{
+      const f = e.target.files[0]; if(!f) return; const data = await f.arrayBuffer(); loadPdf(data);
+    }
+
+    async function loadPdf(data){
+      pdfContainer.innerHTML = '';
+      pageCanvases = []; overlayCanvases = [];
+      const loading = pdfjsLib.getDocument({data}); pdfDoc = await loading.promise; totalPages = pdfDoc.numPages; currentPage = 1; renderAllPages();
+    }
+
+    async function renderAllPages(){
+      for(let p=1;p<=totalPages;p++){
+        const page = await pdfDoc.getPage(p);
+        const viewport = page.getViewport({scale:1.5});
+        const canvas = document.createElement('canvas'); canvas.style.border='1px solid rgba(0,0,0,0.06)';
+        canvas.width = Math.floor(viewport.width); canvas.height = Math.floor(viewport.height);
+        const ctx = canvas.getContext('2d');
+        await page.render({canvasContext:ctx, viewport}).promise;
+
+        const overlay = document.createElement('canvas'); overlay.width = canvas.width; overlay.height = canvas.height; overlay.style.position='absolute'; overlay.style.left='0'; overlay.style.top='0'; overlay.style.zIndex=10;
+        overlay.dataset.page = p;
+        overlay.getContext('2d').globalCompositeOperation = 'source-over';
+
+        const wrapper = document.createElement('div'); wrapper.style.position='relative'; wrapper.style.marginBottom='10px'; wrapper.appendChild(canvas); wrapper.appendChild(overlay);
+        pdfContainer.appendChild(wrapper);
+        pageCanvases[p-1] = canvas; overlayCanvases[p-1] = overlay;
+        attachAnnotationHandlers(overlay);
+      }
+      updatePageInfo();
+    }
+
+    function attachAnnotationHandlers(overlay){ let draw=false; let last=null; const ctx = overlay.getContext('2d'); ctx.strokeStyle='#ff0000'; ctx.lineWidth=3; ctx.lineCap='round';
+      overlay.addEventListener('pointerdown', e=>{ if(!annotating) return; draw=true; last = pointerOverlay(e,overlay); });
+      window.addEventListener('pointerup', ()=>{ if(draw){ draw=false; last=null; } });
+      overlay.addEventListener('pointermove', e=>{ if(!draw) return; const p = pointerOverlay(e,overlay); ctx.beginPath(); ctx.moveTo(last.x,last.y); ctx.lineTo(p.x,p.y); ctx.stroke(); last = p; });
+    }
+    function pointerOverlay(e,canvas){ const r = canvas.getBoundingClientRect(); return {x:(e.clientX-r.left)*(canvas.width/r.width), y:(e.clientY-r.top)*(canvas.height/r.height)} }
+
+    document.getElementById('toggleAnnotate').onclick = ()=>{ annotating = !annotating; document.getElementById('toggleAnnotate').textContent = annotating? 'Drawing: ON' : 'Toggle Draw'; }
+
+    document.getElementById('savePdf').onclick = async ()=>{
+      if(!pdfDoc) return alert('Load a PDF first');
+      const { jsPDF } = window.jspdf;
+      const out = new jsPDF({unit:'px',format:[pageCanvases[0].width,pageCanvases[0].height]});
+      for(let i=0;i<pageCanvases.length;i++){
+        // merge base canvas and overlay
+        const base = pageCanvases[i]; const over = overlayCanvases[i];
+        const tmp = document.createElement('canvas'); tmp.width = base.width; tmp.height = base.height; const tctx = tmp.getContext('2d');
+        tctx.drawImage(base,0,0);
+        tctx.drawImage(over,0,0);
+        const dataUrl = tmp.toDataURL('image/png');
+        if(i>0) out.addPage();
+        out.setPage(i+1);
+        out.addImage(dataUrl,'PNG',0,0,base.width,base.height);
+      }
+      out.save('annotated.pdf');
+    }
+
+    function updatePageInfo(){ document.getElementById('pageInfo').textContent = totalPages? `${currentPage} / ${totalPages}` : ''; }
+    document.getElementById('prevPage').onclick = ()=>{ if(currentPage>1) currentPage--; scrollToPage(currentPage);}    
+    document.getElementById('nextPage').onclick = ()=>{ if(currentPage<totalPages) currentPage++; scrollToPage(currentPage);}    
+    function scrollToPage(n){ const targetCanvas = pageCanvases[n-1]; if(!targetCanvas) return; targetCanvas.scrollIntoView({behavior:'smooth',block:'center'}); updatePageInfo(); }
+
+    // Tabs control
+    document.querySelectorAll('.tabBtn').forEach(b=>b.addEventListener('click',e=>{
+      document.querySelectorAll('.tabBtn').forEach(x=>x.classList.remove('active'));
+      e.currentTarget.classList.add('active'); const tab = e.currentTarget.dataset.tab;
+      document.querySelectorAll('.tab').forEach(t=>t.style.display='none'); document.getElementById(tab).style.display='block';
+    }));
+
+    // initial render
+    renderTasks();
+
+    // Save final state periodically
+    setInterval(()=>{ persist(); },5000);
+
+  </script>
+</body>
+</html>
